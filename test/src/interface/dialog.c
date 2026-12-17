@@ -68,7 +68,7 @@ display_login_cb(void *p_data, vlc_dialog_id *p_id, const char *psz_title,
     struct cb_answer *p_ans = p_data;
     printf("login dialog: title: '%s', text: '%s', "
            "default_username: '%s', b_ask_store: %d\n",
-           psz_title, psz_text, psz_default_username, b_ask_store);
+           psz_title, psz_text, psz_default_username ? psz_default_username : "(null)", b_ask_store);
 
     if (p_ans->b_dismiss)
         vlc_dialog_id_dismiss(p_id);
@@ -85,7 +85,8 @@ display_question_cb(void *p_data, vlc_dialog_id *p_id, const char *psz_title,
     struct cb_answer *p_ans = p_data;
     printf("question dialog: title: '%s', text: '%s', "
            "type: %d, cancel: '%s', action1: '%s', action2: '%s'\n",
-           psz_title, psz_text, i_type, psz_cancel, psz_action1, psz_action2);
+           psz_title, psz_text, i_type, psz_cancel ? psz_cancel : "(null)",
+           psz_action1 ? psz_action1 : "(null)", psz_action2 ? psz_action2 : "(null)");
 
     if (p_ans->b_dismiss)
         vlc_dialog_id_dismiss(p_id);
@@ -101,7 +102,7 @@ display_progress_cb(void *p_data, vlc_dialog_id *p_id, const char *psz_title,
     struct cb_answer *p_ans = p_data;
     printf("progress dialog: title: '%s', text: '%s', "
            "indeterminate: %d, position: %f, cancel: '%s'\n",
-           psz_title, psz_text, b_indeterminate, f_position, psz_cancel);
+           psz_title, psz_text, b_indeterminate, f_position, psz_cancel ? psz_cancel : "(null)");
 
     if (p_ans->b_dismiss)
         vlc_dialog_id_dismiss(p_id);
