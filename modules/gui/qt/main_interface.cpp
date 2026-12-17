@@ -758,6 +758,14 @@ void MainInterface::getVideoSlot( struct vout_window_t *p_wnd,
                                   unsigned i_width, unsigned i_height,
                                   bool fullscreen, bool *res )
 {
+#ifdef __QNX__
+    if( p_intf->p_sys->voutWindowType == VOUT_WINDOW_TYPE_WAYLAND &&
+        THEDP->isDying() )
+    {
+        *res = false;
+        return;
+    }
+#endif
     /* Hidden or minimized, activate */
     if( isHidden() || isMinimized() )
         toggleUpdateSystrayMenu();
@@ -1696,6 +1704,15 @@ void MainInterface::wheelEvent( QWheelEvent *e )
 
 void MainInterface::closeEvent( QCloseEvent *e )
 {
+#ifdef __QNX__
+    if( videoWidget && videoWidget->hasLiveWaylandWindow() )
+    {
+        e->ignore();
+        if( !THEDP->isDying() )
+            emit askToQuit();
+        return;
+    }
+#endif
 //  hide();
     if ( b_minimalView )
         setMinimalView( false );

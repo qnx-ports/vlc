@@ -65,6 +65,11 @@ static inline int qrand() {
 #include <qpa/qplatformnativeinterface.h>
 #endif
 
+#if defined(__QNX__)
+#include <QWindow>
+#include <qpa/qplatformnativeinterface.h>
+#endif
+
 #include <math.h>
 #include <cassert>
 
@@ -130,6 +135,10 @@ bool VideoWidget::request( struct vout_window_t *p_wnd )
     stable->setPalette( plt );
     stable->setAutoFillBackground(true);
     /* Force the widget to be native so that it gets a winId() */
+#ifdef __QNX__
+    if (p_intf->p_sys->voutWindowType == VOUT_WINDOW_TYPE_WAYLAND)
+        stable->setAttribute( Qt::WA_DontCreateNativeAncestors, true );
+#endif
     stable->setAttribute( Qt::WA_NativeWindow, true );
     /* Indicates that the widget wants to draw directly onto the screen.
        Widgets with this attribute set do not participate in composition
@@ -137,7 +146,10 @@ bool VideoWidget::request( struct vout_window_t *p_wnd )
     /* This is currently disabled on X11 as it does not seem to improve
      * performance, but causes the video widget to be transparent... */
 #if !defined (QT_HAS_X11)
-    stable->setAttribute( Qt::WA_PaintOnScreen, true );
+#ifdef __QNX__
+    if ( p_intf->p_sys->voutWindowType != VOUT_WINDOW_TYPE_WAYLAND )
+#endif
+        stable->setAttribute( Qt::WA_PaintOnScreen, true );
 #else
     stable->setMouseTracking( true );
     setMouseTracking( true );
@@ -150,6 +162,24 @@ bool VideoWidget::request( struct vout_window_t *p_wnd )
     p_wnd->type = p_intf->p_sys->voutWindowType;
     switch( p_wnd->type )
     {
+#ifdef __QNX__
+        case VOUT_WINDOW_TYPE_WAYLAND:
+        {
+            (void) stable->winId();
+            QWindow *window = stable->windowHandle();
+            QPlatformNativeInterface *native = QGuiApplication::platformNativeInterface();
+            p_wnd->handle.wl = native && window ? static_cast<struct wl_surface *>(native->nativeResourceForWindow("surface", window)) : nullptr;
+            p_wnd->display.wl = native ? static_cast<struct wl_display *>(native->nativeResourceForIntegration("display")) : nullptr;
+            if (!p_wnd->handle.wl || !p_wnd->display.wl) {
+                msg_Err(p_intf, "Qt Wayland surface or display is unavailable");
+                delete stable;
+                stable = NULL;
+                p_window = NULL;
+                return false;
+            }
+            break;
+        }
+#endif
         case VOUT_WINDOW_TYPE_XID:
             p_wnd->handle.xid = stable->winId();
             p_wnd->display.x11 = NULL;
@@ -382,6 +412,13 @@ void VideoWidget::mouseDoubleClickEvent( QMouseEvent *event )
     event->ignore();
 }
 
+
+#ifdef __QNX__
+bool VideoWidget::hasLiveWaylandWindow() const
+{
+    return stable && p_window && p_window->type == VOUT_WINDOW_TYPE_WAYLAND;
+}
+#endif
 
 void VideoWidget::release( bool forced )
 {

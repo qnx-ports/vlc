@@ -61,6 +61,9 @@ public:
 
     bool request( struct vout_window_t * );
     void release( bool forced );
+#ifdef __QNX__
+    bool hasLiveWaylandWindow() const;
+#endif
     void sync( void );
 
 protected:
