@@ -43,7 +43,7 @@ vlc_module_begin ()
     add_submodule()
     set_section( N_("Directory" ), NULL )
     set_capability( "access", 55 )
-#ifndef HAVE_FDOPENDIR
+#if !defined(HAVE_FDOPENDIR) || defined(__QNX__)
     add_shortcut( "file", "directory", "dir" )
 #else
     add_shortcut( "directory", "dir" )

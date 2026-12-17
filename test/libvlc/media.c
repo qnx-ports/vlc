@@ -307,7 +307,11 @@ static void test_media_subitems(libvlc_instance_t *vlc)
 
 #ifdef HAVE_OPENAT
     /* listing directory via a fd works only if HAVE_OPENAT is defined */
+#ifdef __QNX__
+    int fd = open (subitems_path, O_RDONLY | O_DIRECTORY);
+#else
     int fd = open (subitems_path, O_RDONLY);
+#endif
     test_log ("Testing media_subitems: fd: '%d'\n", fd);
     assert (fd >= 0);
     media = libvlc_media_new_fd (vlc, fd);
